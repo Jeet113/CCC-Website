@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Calendar, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EVENT_CATEGORIES, EVENTS } from '../../data/events';
 import { getEventImage } from '../../config/assets';
 import { cn } from '../../utils/helpers';
@@ -11,49 +11,83 @@ import ImagePlaceholder from '../common/ImagePlaceholder';
 import Tilt3D from '../common/Tilt3D';
 import { EDITORIAL_EASE } from '../common/MotionPrimitives';
 
+function formatNodeDate(isoDate) {
+  if (!isoDate) return { day: '—', month: 'TBA' };
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return { day: '—', month: 'TBA' };
+  return {
+    day: String(d.getDate()).padStart(2, '0'),
+    month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+  };
+}
+
 /**
- * DUEDC-inspired Flagship & Upcoming Events showcase with interactive ledger.
+ * Option A: Horizontal Timeline Rail for Upcoming Events.
+ * Events are sorted chronologically along a 1px rail with serif date nodes.
  */
 export default function EventsPreview() {
   const [activeCategory, setActiveCategory] = useState('All');
-  const [activeId, setActiveId] = useState(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const railRef = useRef(null);
 
   const visibleEvents = useMemo(() => {
     const base =
       activeCategory === 'All'
         ? EVENTS.filter((ev) => ev.timeline === 'upcoming')
         : EVENTS.filter((ev) => ev.category === activeCategory);
-    return base.slice(0, 5);
+    return [...base].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   }, [activeCategory]);
 
-  const activeEvent =
-    visibleEvents.find((e) => e.id === activeId) || visibleEvents[0] || null;
+  const scrollRail = (dir) => {
+    if (!railRef.current) return;
+    railRef.current.scrollBy({ left: dir * 320, behavior: 'smooth' });
+  };
 
   return (
-    <section className="relative bg-sand-bg py-14 sm:py-16 lg:py-20">
+    <section className="relative bg-sand-bg py-14 sm:py-16 lg:py-20 overflow-hidden">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-10">
+        {/* Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-7">
           <SectionHeading
             eyebrow="Upcoming Events"
             title="Flagship gatherings &"
             highlight="skill labs."
-            description="Browse upcoming conferences, workshops, career fairs, and networking evenings. All dates and details are Phase 1 demo content."
+            description="Follow our upcoming semester chronologically — from hands-on clinics to the national summit."
           />
-          <Button
-            to="/events"
-            variant="outlineDark"
-            size="sm"
-            icon={ArrowRight}
-            className="w-fit shrink-0"
-          >
-            View All Events
-          </Button>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden sm:flex items-center gap-1.5 mr-1">
+              <button
+                type="button"
+                onClick={() => scrollRail(-1)}
+                aria-label="Scroll timeline left"
+                className="w-8 h-8 rounded-full border border-forest/18 flex items-center justify-center text-forest-dark hover:bg-forest hover:text-white hover:border-forest transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollRail(1)}
+                aria-label="Scroll timeline right"
+                className="w-8 h-8 rounded-full border border-forest/18 flex items-center justify-center text-forest-dark hover:bg-forest hover:text-white hover:border-forest transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+            <Button
+              to="/events"
+              variant="outlineDark"
+              size="sm"
+              icon={ArrowRight}
+            >
+              View All Events
+            </Button>
+          </div>
         </div>
 
-        {/* Underline category filter strip */}
+        {/* Underline Category Filter */}
         <div
-          className="flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-forest/12 mb-7"
+          className="flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-forest/12 mb-9"
           role="tablist"
           aria-label="Filter events by category"
         >
@@ -65,10 +99,7 @@ export default function EventsPreview() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setActiveCategory(cat);
-                  setActiveId(null);
-                }}
+                onClick={() => setActiveCategory(cat)}
                 className={cn(
                   'relative pb-2.5 text-xs font-medium whitespace-nowrap transition-colors',
                   active
@@ -79,7 +110,7 @@ export default function EventsPreview() {
                 {cat}
                 {active && (
                   <motion.span
-                    layoutId="events-ledger-underline"
+                    layoutId="events-rail-underline"
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                     className="absolute left-0 right-0 bottom-0 h-[2px] bg-coral"
                   />
@@ -89,148 +120,145 @@ export default function EventsPreview() {
           })}
         </div>
 
-        {visibleEvents.length > 0 ? (
-          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* Left: Featured Event Preview */}
-            <div className="lg:col-span-6 lg:sticky lg:top-24">
-              <AnimatePresence mode="wait">
-                {activeEvent && (
-                  <motion.div
-                    key={activeEvent.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
-                  >
-                    <Tilt3D maxTilt={7} scale={1.015} className="rounded-[1.75rem]">
-                      <div
-                        onClick={() => setSelectedEvent(activeEvent)}
-                        className="group cursor-pointer bg-forest-dark text-sand-bg rounded-[1.75rem] overflow-hidden shadow-[0_22px_52px_rgba(35,25,66,0.2)]"
-                      >
-                        <div className="relative aspect-[16/9] overflow-hidden">
-                          <ImagePlaceholder
-                            src={getEventImage(activeEvent.imageKey)}
-                            alt={activeEvent.title}
-                            className="w-full h-full"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-forest-dark via-transparent to-transparent" />
-                          <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-coral text-white text-[9.5px] font-semibold uppercase tracking-[0.14em]">
-                            {activeEvent.status}
-                          </span>
-                        </div>
-
-                        <div className="p-5 sm:p-6 space-y-4">
-                          <div>
-                            <p className="text-[10px] uppercase tracking-[0.18em] text-coral-light mb-1.5">
-                              {activeEvent.category} · Demo Event
-                            </p>
-                            <h3 className="font-serif text-xl sm:text-2xl leading-[1.18] text-sand-bg">
-                              {activeEvent.title}
-                            </h3>
-                            <p className="mt-2 text-xs sm:text-sm text-sand/78 leading-[1.65]">
-                              {activeEvent.summary}
-                            </p>
-                          </div>
-
-                          <div className="pt-4 border-t border-sand-bg/12 flex flex-wrap items-center justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 text-xs text-sand/85 tabular-nums">
-                              <Calendar className="w-3.5 h-3.5 text-coral" />
-                              {activeEvent.displayDate}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedEvent(activeEvent);
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-sand-bg text-forest-dark font-semibold px-4 py-2 text-[10.5px] uppercase tracking-[0.08em] hover:bg-coral hover:text-white transition-colors"
-                            >
-                              <span>View Details</span>
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </Tilt3D>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Right: Compact Interactive Event Ledger */}
-            <div className="lg:col-span-6 divide-y divide-forest/12 border-y border-forest/12">
-              {visibleEvents.map((ev, idx) => {
-                const isActive = ev.id === activeEvent?.id;
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onMouseEnter={() => setActiveId(ev.id)}
-                    onFocus={() => setActiveId(ev.id)}
-                    onClick={() => {
-                      setActiveId(ev.id);
-                      if (window.innerWidth < 1024) setSelectedEvent(ev);
-                    }}
-                    className={cn(
-                      'w-full text-left py-4 px-3 -mx-3 rounded-xl transition-colors flex items-start justify-between gap-4 group',
-                      isActive ? 'bg-sand-light shadow-sm' : 'hover:bg-sand-light/60'
-                    )}
-                  >
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <span
-                        className={cn(
-                          'font-serif text-lg tabular-nums leading-none pt-0.5 transition-colors',
-                          isActive ? 'text-coral-dark' : 'text-forest/35'
-                        )}
-                      >
-                        0{idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-forest font-semibold mb-1">
-                          <span>{ev.category}</span>
-                          <span className="text-muted font-normal tabular-nums">
-                            · {ev.displayDate}
-                          </span>
-                        </div>
-                        <h3 className="font-serif text-base sm:text-[1.08rem] text-forest-dark leading-snug">
-                          {ev.title}
-                        </h3>
-                        <p className="mt-1 text-[11px] text-muted inline-flex items-center gap-1 truncate max-w-full">
-                          <MapPin className="w-3 h-3 text-coral shrink-0" />
-                          <span className="truncate">{ev.location}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={cn(
-                        'w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 transition-colors',
-                        isActive
-                          ? 'bg-forest-dark text-sand-bg'
-                          : 'bg-sand text-forest-dark/60 group-hover:bg-coral group-hover:text-white'
-                      )}
-                    >
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-forest/25 bg-sand-light p-10 text-center">
-            <p className="font-serif text-lg text-forest-dark">
-              No demo events in this category right now.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveCategory('All')}
-              className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-coral-dark hover:underline"
+        {/* Horizontal Timeline Rail */}
+        <AnimatePresence mode="wait">
+          {visibleEvents.length > 0 ? (
+            <motion.div
+              key={activeCategory}
+              ref={railRef}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              className="overflow-x-auto no-scrollbar pb-4 -mx-5 px-5 sm:mx-0 sm:px-0 snap-x snap-mandatory"
             >
-              Show All Upcoming Events
-            </button>
-          </div>
-        )}
+              <div className="flex w-max min-w-full">
+                {visibleEvents.map((ev, idx) => {
+                  const { day, month } = formatNodeDate(ev.date);
+                  const isFirst = idx === 0;
+                  const isLast = idx === visibleEvents.length - 1;
+
+                  return (
+                    <motion.div
+                      key={ev.id}
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.4,
+                        delay: Math.min(idx * 0.06, 0.28),
+                        ease: EDITORIAL_EASE,
+                      }}
+                      className="snap-start shrink-0 w-[262px] sm:w-[274px] flex flex-col pr-6 last:pr-0"
+                    >
+                      {/* Large Serif Date Heading */}
+                      <div className="flex items-baseline gap-2 mb-4">
+                        <span
+                          className={cn(
+                            'font-serif text-3xl sm:text-[2.15rem] leading-none tabular-nums tracking-tight',
+                            isFirst ? 'text-coral' : 'text-forest-dark'
+                          )}
+                        >
+                          {day}
+                        </span>
+                        <span className="font-serif text-base uppercase tracking-[0.08em] text-muted">
+                          {month}
+                        </span>
+                      </div>
+
+                      {/* 1px Connecting Line + Node */}
+                      <div className="relative h-4 flex items-center mb-6">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'h-px bg-line absolute top-1/2 -translate-y-1/2',
+                            isFirst ? 'left-1.5' : 'left-0',
+                            isLast ? 'right-6' : '-right-6'
+                          )}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'relative z-10 w-3 h-3 rounded-full ring-4 ring-sand-bg transition-colors',
+                            isFirst
+                              ? 'bg-coral shadow-[0_0_0_2px_rgba(255,96,2,0.22)]'
+                              : 'bg-forest/35'
+                          )}
+                        />
+                      </div>
+
+                      {/* Minimal Vertical Event Card */}
+                      <Tilt3D maxTilt={5} scale={1.015} className="flex-1 rounded-2xl">
+                        <article
+                          onClick={() => setSelectedEvent(ev)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedEvent(ev);
+                            }
+                          }}
+                          className="group cursor-pointer h-full flex flex-col bg-white rounded-2xl overflow-hidden border border-forest/10 hover:border-forest/28 shadow-[0_8px_22px_rgba(35,25,66,0.04)] hover:shadow-[0_14px_30px_rgba(35,25,66,0.1)] transition-[box-shadow,border-color] duration-300"
+                        >
+                          <div className="relative aspect-[16/10] overflow-hidden">
+                            <ImagePlaceholder
+                              src={getEventImage(ev.imageKey)}
+                              alt={ev.title}
+                              className="w-full h-full"
+                              imgClassName="transition-transform duration-500 ease-out group-hover:scale-105"
+                            />
+                          </div>
+
+                          <div className="p-4 flex flex-col flex-1 justify-between gap-4">
+                            <div>
+                              <span className="inline-block text-[9.5px] font-semibold uppercase tracking-[0.16em] text-coral-dark mb-1.5">
+                                {ev.category}
+                              </span>
+                              <h3 className="font-serif text-[1.02rem] leading-[1.3] text-forest-dark group-hover:text-forest transition-colors line-clamp-2">
+                                {ev.title}
+                              </h3>
+                            </div>
+
+                            <div className="pt-3 border-t border-line/70 flex items-center justify-between">
+                              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-forest group-hover:text-coral transition-colors">
+                                <span>
+                                  {ev.timeline === 'past' ? 'Details' : 'Register'}
+                                </span>
+                                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                              </span>
+                              <span className="text-[10px] text-muted">
+                                {isFirst && ev.timeline === 'upcoming' ? 'Next' : 'Demo'}
+                              </span>
+                            </div>
+                          </div>
+                        </article>
+                      </Tilt3D>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="rounded-2xl border border-dashed border-forest/25 bg-sand p-10 text-center"
+            >
+              <p className="font-serif text-lg text-forest-dark">
+                No demo events in this category right now.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveCategory('All')}
+                className="mt-3 text-xs font-semibold uppercase tracking-[0.12em] text-coral-dark hover:underline"
+              >
+                Show All Upcoming Events
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <EventDetails

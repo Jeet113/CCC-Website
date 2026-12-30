@@ -1,4 +1,53 @@
 /**
+ * Verified Homepage Mission & Vision Content (CUET Career Club)
+ * Reference: Featured Committee Announcement, Session 2025–2026.
+ */
+export const PURPOSE_CONTENT = {
+  eyebrow: 'OUR PURPOSE',
+  headline: 'Building Careers. Developing Leaders. Elevating Communities.',
+  missionIntro:
+    'The primary objective of CUET Career Club is to help students build enriched careers and develop leadership skills.',
+  pillars: [
+    {
+      index: '01',
+      title: 'Career Enrichment',
+      description:
+        'Preparing students for their professional journeys through core initiatives and opportunities.',
+      imageKey: 'careerFair',
+      imageAlt: 'Students engaging in career enrichment opportunities on campus',
+    },
+    {
+      index: '02',
+      title: 'Leadership Development',
+      description:
+        'Cultivating strategic direction and teamwork through the Executive and Sub-Executive committees.',
+      imageKey: 'summit',
+      imageAlt: 'Student leaders guiding initiatives at a university auditorium',
+    },
+    {
+      index: '03',
+      title: 'Community Elevation',
+      description:
+        'Running daily operations and projects aimed at supporting and uplifting the broader student body.',
+      imageKey: 'about',
+      imageAlt: 'Students collaborating together to uplift the campus community',
+    },
+  ],
+  vision: {
+    title: 'Our Vision',
+    statementPrefix:
+      'To build a stronger, more resilient organization and establish CUET Career Club as a premier hub of ',
+    highlights: {
+      innovation: 'innovation',
+      readiness: 'professional readiness',
+      opportunity: 'opportunity',
+    },
+    statementSuffix: ' for everyone.',
+    reference: 'Reference: Featured Committee Announcement, Session 2025–2026.',
+  },
+};
+
+/**
  * Phase 1 Demo About Us Storytelling Content
  */
 export const ABOUT_CONTENT = {
