@@ -12,7 +12,6 @@ export const RECENT_HIGHLIGHTS = [
     caption:
       'Students gathered in the auditorium for keynote reflections on engineering leadership, early-career pivots, and navigating competitive hiring cycles.',
     imageKey: 'summit',
-    span: 'large',
     isDemo: true,
   },
   {
@@ -24,7 +23,6 @@ export const RECENT_HIGHLIGHTS = [
     caption:
       'Collaborative tables dissecting real-world operational cases, building structured pitch decks, and receiving live feedback from senior mentors.',
     imageKey: 'workshop',
-    span: 'regular',
     isDemo: true,
   },
   {
@@ -36,7 +34,6 @@ export const RECENT_HIGHLIGHTS = [
     caption:
       'Intimate terrace conversations linking final-year students with graduates working across software, infrastructure, consulting, and energy.',
     imageKey: 'networking',
-    span: 'regular',
     isDemo: true,
   },
   {
@@ -48,7 +45,28 @@ export const RECENT_HIGHLIGHTS = [
     caption:
       'Face-to-face dialogues with visiting hiring teams, internship drop-in booths, and showcase conversations inside the campus pavilion.',
     imageKey: 'careerFair',
-    span: 'wide',
+    isDemo: true,
+  },
+  {
+    id: 'hl-05',
+    title: 'Courtyard Collaboration & Peer Labs',
+    edition: 'Campus Life · Demo Photo',
+    category: 'Community',
+    date: 'Demo Archive',
+    caption:
+      'Small student teams meeting outdoors between lectures to polish resumes, review case decks, and prepare upcoming initiatives.',
+    imageKey: 'about',
+    isDemo: true,
+  },
+  {
+    id: 'hl-06',
+    title: 'Golden Hour at CUET Campus',
+    edition: 'Campus Archive · Demo Photo',
+    category: 'Campus',
+    date: 'Demo Archive',
+    caption:
+      'Misty hills and brick courtyards framing the campus where each cohort begins its journey toward professional readiness.',
+    imageKey: 'campus',
     isDemo: true,
   },
 ];
