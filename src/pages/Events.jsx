@@ -4,7 +4,10 @@ import { EVENT_CATEGORIES, EVENTS } from '../data/events';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PageHeader from '../components/common/PageHeader';
 import EventFilters from '../components/events/EventFilters';
-import EventCard from '../components/events/EventCard';
+import EventSpotlight from '../components/events/EventSpotlight';
+import EventCalendar3D from '../components/events/EventCalendar3D';
+import PastArchiveSection from '../components/events/PastArchiveSection';
+import EventCalendar from '../components/events/EventCalendar';
 import EventDetails from '../components/events/EventDetails';
 
 export default function Events() {
@@ -14,6 +17,7 @@ export default function Events() {
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState('grid');
   const [timeline, setTimeline] = useState(
     ['all', 'upcoming', 'past'].includes(initialTimeline) ? initialTimeline : 'all'
   );
@@ -37,6 +41,20 @@ export default function Events() {
       setSearchParams({ timeline: next }, { replace: true });
     }
   };
+
+  // Counts scoped by the active timeline (before category selection)
+  const categoryCounts = useMemo(() => {
+    const timelineEvents = EVENTS.filter(
+      (ev) => timeline === 'all' || ev.timeline === timeline
+    );
+    const counts = { All: timelineEvents.length };
+    EVENT_CATEGORIES.forEach((cat) => {
+      if (cat !== 'All') {
+        counts[cat] = timelineEvents.filter((ev) => ev.category === cat).length;
+      }
+    });
+    return counts;
+  }, [timeline]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -64,12 +82,16 @@ export default function Events() {
     [filtered, timeline, activeCategory, searchQuery]
   );
 
-  const upcomingList = filtered.filter(
-    (ev) => ev.timeline === 'upcoming' && ev.id !== featuredEvent?.id
+  const upcomingEvents = useMemo(
+    () =>
+      filtered
+        .filter((ev) => ev.timeline === 'upcoming')
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    [filtered]
   );
-  const pastList = filtered.filter(
-    (ev) => ev.timeline === 'past' && ev.id !== featuredEvent?.id
-  );
+  const pastList = filtered
+    .filter((ev) => ev.timeline === 'past' && ev.id !== featuredEvent?.id)
+    .sort((a, b) => b.date.localeCompare(a.date));
 
   const resetFilters = () => {
     setActiveCategory('All');
@@ -93,14 +115,18 @@ export default function Events() {
           <div className="pb-6 border-b border-line">
             <EventFilters
               categories={EVENT_CATEGORIES}
+              categoryCounts={categoryCounts}
               activeCategory={activeCategory}
               onCategoryChange={setActiveCategory}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
               timeline={timeline}
               onTimelineChange={handleTimelineChange}
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
               showSearch
               showTimeline
+              showViewToggle
             />
             <div className="mt-4 flex items-center justify-between text-xs text-muted">
               <span>
@@ -135,61 +161,34 @@ export default function Events() {
                 Reset All Filters
               </button>
             </div>
+          ) : viewMode === 'calendar' ? (
+            <EventCalendar events={filtered} onSelect={setSelectedEvent} />
           ) : (
             <div className="space-y-16">
               {featuredEvent && (
                 <div>
-                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-forest mb-5">
-                    Spotlight Event
+                  <h2 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.22em] text-forest mb-5">
+                    — Spotlight Event
                   </h2>
-                  <EventCard
+                  <EventSpotlight
                     event={featuredEvent}
-                    featured
                     onSelect={setSelectedEvent}
                   />
                 </div>
               )}
 
-              {upcomingList.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-3 mb-7">
-                    <span className="w-7 h-px bg-coral" />
-                    <h2 className="font-serif text-2xl sm:text-3xl text-forest-dark">
-                      Upcoming Events
-                    </h2>
-                  </div>
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
-                    {upcomingList.map((ev, idx) => (
-                      <EventCard
-                        key={ev.id}
-                        event={ev}
-                        index={idx}
-                        onSelect={setSelectedEvent}
-                      />
-                    ))}
-                  </div>
-                </div>
+              {upcomingEvents.length > 0 && (
+                <EventCalendar3D
+                  events={upcomingEvents}
+                  onSelect={setSelectedEvent}
+                />
               )}
 
               {pastList.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-3 mb-7">
-                    <span className="w-7 h-px bg-forest/40" />
-                    <h2 className="font-serif text-2xl sm:text-3xl text-forest-dark">
-                      Past Highlights &amp; Archive
-                    </h2>
-                  </div>
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
-                    {pastList.map((ev, idx) => (
-                      <EventCard
-                        key={ev.id}
-                        event={ev}
-                        index={idx}
-                        onSelect={setSelectedEvent}
-                      />
-                    ))}
-                  </div>
-                </div>
+                <PastArchiveSection
+                  events={pastList}
+                  onSelect={setSelectedEvent}
+                />
               )}
             </div>
           )}

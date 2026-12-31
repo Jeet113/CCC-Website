@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
-import { Users, Calendar, Briefcase, Presentation } from 'lucide-react';
+import { Users, Calendar, Briefcase } from 'lucide-react';
 import { IMPACT_STATS } from '../../data/impact';
-import Tilt3D from '../common/Tilt3D';
 import { DrawRule, EDITORIAL_EASE } from '../common/MotionPrimitives';
 
 function AnimatedCounter({ value, suffix = '' }) {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const inView = useInView(ref, { once: true, amount: 'some' });
   const prefersReduced = useReducedMotion();
   const [count, setCount] = useState(prefersReduced ? value : 0);
 
@@ -42,10 +41,11 @@ function AnimatedCounter({ value, suffix = '' }) {
   );
 }
 
-const WORKSHOP_TAGS = ['CV Clinics', 'Case Labs', 'Mock Interviews', 'Tech Talks'];
+const DOT_COUNT = 6;
 
 /**
- * Asymmetric 3D Bento Grid Layout for Impact & Reach metrics.
+ * Idea 02: Elegant Minimalist Editorial Impact & Reach section.
+ * Hairline-divided asymmetric ledger inside a single thin-bordered frame on #140E21.
  */
 export default function ImpactSection() {
   const [members, events, workshops, partners] = IMPACT_STATS;
@@ -53,205 +53,167 @@ export default function ImpactSection() {
   return (
     <section
       id="impact-section"
-      className="relative surface-forest text-white py-9 sm:py-11 overflow-hidden"
+      className="relative w-full bg-[#140E21] text-white py-14 sm:py-16 lg:py-20"
     >
-      <div className="editorial-grain absolute inset-0 pointer-events-none" />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 88% 12%, rgba(255,96,2,0.16) 0%, transparent 40%), radial-gradient(circle at 12% 92%, rgba(221,214,254,0.12) 0%, transparent 44%)',
-        }}
-      />
-
-      <div className="relative max-w-6xl mx-auto px-5 sm:px-8 lg:px-10">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-10">
+        {/* Minimal Editorial Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
           <div>
-            <div className="inline-flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.2em] text-coral-light mb-1.5">
-              <DrawRule className="w-5 bg-coral" />
+            <div className="inline-flex items-center gap-3 text-[10px] font-medium uppercase tracking-[0.24em] text-[#D89A6C] mb-2">
+              <DrawRule className="w-6 bg-[#FF6002]/80" />
               <span>Impact &amp; Reach</span>
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-normal text-white">
+            <h2 className="font-serif font-light text-2xl sm:text-[1.9rem] leading-[1.2] tracking-[-0.015em] text-[#F7F5FA]">
               Building momentum across every batch.
             </h2>
           </div>
-          <span className="text-[9.5px] uppercase tracking-[0.14em] text-forest-light border border-white/20 rounded-full px-3 py-1 w-fit bg-forest-deep/25">
-            Demo Metrics · Replace in Phase 2
+
+          <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/40 w-fit">
+            Demo Metrics · Phase 1
           </span>
         </div>
 
-        {/* Compact Bento Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-3.5">
-          {/* Tile 1: Tall Featured Stat — Active Members */}
+        {/* Hairline Editorial Ledger Frame */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+          className="rounded-2xl border border-white/[0.12] overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        >
+          {/* 01: Tall Left Column — Active Members */}
           {members && (
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
-              className="sm:col-span-2 lg:col-span-5 lg:row-span-2 flex"
-            >
-              <Tilt3D maxTilt={6} scale={1.015} className="w-full rounded-2xl">
-                <div className="w-full h-full min-h-[175px] rounded-2xl bg-forest-deep/80 border border-white/15 p-5 sm:p-6 flex flex-col justify-between shadow-[0_16px_38px_rgba(11,0,38,0.3)] relative overflow-hidden">
-                  <div
+            <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between min-h-[230px] lg:min-h-[290px] transition-colors duration-300 hover:bg-white/[0.02]">
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-7">
+                  <Users
+                    className="w-7 h-7 text-[#E88C54]"
+                    strokeWidth={1.35}
                     aria-hidden="true"
-                    className="absolute -right-10 -top-10 w-36 h-36 rounded-full pointer-events-none"
-                    style={{
-                      background:
-                        'radial-gradient(circle, rgba(255,96,2,0.28) 0%, transparent 70%)',
-                    }}
                   />
-
-                  <div className="relative flex items-center justify-between gap-2">
-                    <span className="w-9 h-9 rounded-xl bg-coral/20 border border-coral/35 flex items-center justify-center text-coral-light">
-                      <Users className="w-4 h-4" />
-                    </span>
-                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-forest-light/80 tabular-nums">
-                      01 · Core Community
-                    </span>
-                  </div>
-
-                  <div className="relative mt-5">
-                    <p className="font-serif text-4xl sm:text-[2.75rem] font-normal text-white leading-none tracking-tight">
-                      <AnimatedCounter value={members.value} suffix={members.suffix} />
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-coral-light">
-                      {members.label}
-                    </p>
-                    <p className="mt-0.5 text-xs text-forest-light/85 leading-snug max-w-xs">
-                      {members.note}
-                    </p>
-
-                    <div className="mt-4 pt-3 border-t border-white/12 flex items-center gap-2 text-[10.5px] text-white/75">
-                      <span className="w-1.5 h-1.5 rounded-full bg-coral" />
-                      <span>Active across engineering &amp; architecture departments</span>
-                    </div>
-                  </div>
+                  <span className="font-mono text-[11px] tracking-[0.18em] text-white/40 tabular-nums">
+                    01
+                  </span>
                 </div>
-              </Tilt3D>
-            </motion.div>
+
+                <p className="font-serif font-normal text-[2.5rem] sm:text-[3rem] leading-none tracking-[-0.02em] text-white">
+                  <AnimatedCounter value={members.value} suffix={members.suffix} />
+                </p>
+                <p className="mt-2.5 text-[14px] font-medium text-[#ECEAF3]">
+                  {members.label}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-white/45 max-w-[26ch]">
+                  {members.note}
+                </p>
+              </div>
+
+              {/* Minimal Dot Motif */}
+              <div
+                className="flex items-center gap-1.5 mt-8"
+                aria-hidden="true"
+              >
+                {Array.from({ length: DOT_COUNT }).map((_, i) => (
+                  <span
+                    key={i}
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      i < 3
+                        ? 'bg-[#E88C54]'
+                        : i === 3
+                        ? 'bg-[#E88C54]/45'
+                        : 'bg-white/20'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
           )}
 
-          {/* Tile 2: Crisp White Contrast Stat — Events Organized */}
-          {events && (
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.08, ease: EDITORIAL_EASE }}
-              className="lg:col-span-4 flex"
-            >
-              <Tilt3D maxTilt={7} scale={1.02} className="w-full rounded-2xl">
-                <div className="w-full h-full rounded-2xl bg-white text-forest-dark p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-[0_12px_28px_rgba(11,0,38,0.18)]">
-                  <div className="flex items-center justify-between">
-                    <span className="w-8 h-8 rounded-lg bg-sand flex items-center justify-center text-forest">
-                      <Calendar className="w-3.5 h-3.5" />
-                    </span>
-                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted tabular-nums">
+          {/* Right Side: Two-Row Hairline Split (02 + 03 above, 04 wide below) */}
+          <div className="lg:col-span-8 flex flex-col">
+            {/* Top Row: 02 & 03 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-white/[0.12] flex-1">
+              {events && (
+                <div className="border-b sm:border-b-0 sm:border-r border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between transition-colors duration-300 hover:bg-white/[0.02]">
+                  <div className="flex items-start justify-between gap-3 mb-6">
+                    <Calendar
+                      className="w-6 h-6 text-[#B7A7E6]"
+                      strokeWidth={1.35}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[11px] tracking-[0.18em] text-white/40 tabular-nums">
                       02
                     </span>
                   </div>
 
                   <div>
-                    <p className="font-serif text-3xl font-normal text-forest leading-none">
+                    <p className="font-serif font-normal text-[2.25rem] sm:text-[2.6rem] leading-none tracking-[-0.02em] text-white">
                       <AnimatedCounter value={events.value} suffix={events.suffix} />
                     </p>
-                    <p className="mt-1.5 text-xs sm:text-[13px] font-semibold text-forest-dark">
+                    <p className="mt-2 text-[14px] font-medium text-[#ECEAF3]">
                       {events.label}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted leading-snug">
+                    <p className="mt-1 text-xs leading-relaxed text-white/45">
                       {events.note}
                     </p>
                   </div>
                 </div>
-              </Tilt3D>
-            </motion.div>
-          )}
+              )}
 
-          {/* Tile 3: Vibrant Electric Orange Stat — Industry Collaborations */}
-          {partners && (
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.14, ease: EDITORIAL_EASE }}
-              className="lg:col-span-3 flex"
-            >
-              <Tilt3D maxTilt={8} scale={1.02} className="w-full rounded-2xl">
-                <div className="w-full h-full rounded-2xl cta-coral-gradient text-white p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-[0_12px_28px_rgba(11,0,38,0.22)]">
-                  <div className="flex items-center justify-between">
-                    <span className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-white">
-                      <Briefcase className="w-3.5 h-3.5" />
-                    </span>
-                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/80 tabular-nums">
+              {partners && (
+                <div className="p-6 sm:p-8 flex flex-col justify-between transition-colors duration-300 hover:bg-white/[0.02]">
+                  <div className="flex items-start justify-between gap-3 mb-6">
+                    <Briefcase
+                      className="w-6 h-6 text-[#E88C54]"
+                      strokeWidth={1.35}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[11px] tracking-[0.18em] text-white/40 tabular-nums">
                       03
                     </span>
                   </div>
 
                   <div>
-                    <p className="font-serif text-3xl font-normal text-white leading-none">
+                    <p className="font-serif font-normal text-[2.25rem] sm:text-[2.6rem] leading-none tracking-[-0.02em] text-white">
                       <AnimatedCounter value={partners.value} suffix={partners.suffix} />
                     </p>
-                    <p className="mt-1.5 text-xs sm:text-[13px] font-semibold text-white">
+                    <p className="mt-2 text-[14px] font-medium text-[#ECEAF3]">
                       {partners.label}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-white/85 leading-snug">
+                    <p className="mt-1 text-xs leading-relaxed text-white/45">
                       {partners.note}
                     </p>
                   </div>
                 </div>
-              </Tilt3D>
-            </motion.div>
-          )}
+              )}
+            </div>
 
-          {/* Tile 4: Wide Horizontal Translucent Tile — Workshops Conducted */}
-          {workshops && (
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.2, ease: EDITORIAL_EASE }}
-              className="sm:col-span-2 lg:col-span-7 flex"
-            >
-              <Tilt3D maxTilt={6} scale={1.015} className="w-full rounded-2xl">
-                <div className="w-full h-full rounded-2xl bg-white/10 border border-white/18 backdrop-blur-sm px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_12px_28px_rgba(11,0,38,0.18)]">
-                  <div className="flex items-center gap-3.5">
-                    <span className="w-9 h-9 rounded-xl bg-forest-light/20 border border-forest-light/30 flex items-center justify-center text-forest-light shrink-0">
-                      <Presentation className="w-4 h-4" />
-                    </span>
-                    <div>
-                      <p className="font-serif text-3xl font-normal text-white leading-none">
-                        <AnimatedCounter
-                          value={workshops.value}
-                          suffix={workshops.suffix}
-                        />
-                      </p>
-                      <p className="mt-1 text-xs sm:text-[13px] font-semibold text-coral-light">
-                        {workshops.label}
-                      </p>
-                      <p className="text-[11px] text-forest-light/85">
-                        {workshops.note}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap sm:justify-end gap-1.5 sm:max-w-[210px]">
-                    {WORKSHOP_TAGS.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-medium text-white/90"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+            {/* Bottom Row: 04 Wide Horizontal Stat — Workshops Conducted */}
+            {workshops && (
+              <div className="p-6 sm:px-8 sm:py-7 flex items-start justify-between gap-4 transition-colors duration-300 hover:bg-white/[0.02]">
+                <div className="flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-5">
+                  <p className="font-serif font-normal text-[2.25rem] sm:text-[2.6rem] leading-none tracking-[-0.02em] text-white shrink-0">
+                    <AnimatedCounter
+                      value={workshops.value}
+                      suffix={workshops.suffix}
+                    />
+                  </p>
+                  <div>
+                    <p className="text-[14px] font-medium text-[#ECEAF3]">
+                      {workshops.label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-white/45">
+                      {workshops.note}
+                    </p>
                   </div>
                 </div>
-              </Tilt3D>
-            </motion.div>
-          )}
-        </div>
+
+                <span className="font-mono text-[11px] tracking-[0.18em] text-white/40 tabular-nums shrink-0">
+                  04
+                </span>
+              </div>
+            )}
+          </div>
+        </motion.div>
       </div>
     </section>
   );

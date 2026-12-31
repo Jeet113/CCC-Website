@@ -1,22 +1,26 @@
 import { motion } from 'framer-motion';
-import { Search, X } from 'lucide-react';
+import { Search, X, LayoutGrid, CalendarDays } from 'lucide-react';
 import { cn } from '../../utils/helpers';
 
 export default function EventFilters({
   categories,
+  categoryCounts = {},
   activeCategory,
   onCategoryChange,
   searchQuery,
   onSearchChange,
   timeline,
   onTimelineChange,
+  viewMode = 'grid',
+  onViewModeChange,
   showSearch = true,
   showTimeline = false,
+  showViewToggle = false,
 }) {
   return (
     <div className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Category pill bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* Category pill bar with subtle counts */}
         <div
           className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
           role="tablist"
@@ -24,6 +28,7 @@ export default function EventFilters({
         >
           {categories.map((cat) => {
             const active = activeCategory === cat;
+            const count = categoryCounts[cat];
             return (
               <button
                 key={cat}
@@ -45,15 +50,27 @@ export default function EventFilters({
                     className="absolute inset-0 rounded-full bg-forest shadow-sm -z-0"
                   />
                 )}
-                <span className="relative z-10">{cat}</span>
+                <span className="relative z-10 inline-flex items-center gap-1">
+                  <span>{cat}</span>
+                  {typeof count === 'number' && (
+                    <span
+                      className={cn(
+                        'tabular-nums text-[9.5px] font-normal',
+                        active ? 'text-sand-bg/75' : 'text-muted'
+                      )}
+                    >
+                      ({count})
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* Optional search & timeline */}
-        {(showSearch || showTimeline) && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        {/* Optional timeline, search & Calendar/Grid toggle */}
+        {(showSearch || showTimeline || showViewToggle) && (
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
             {showTimeline && (
               <div className="inline-flex rounded-full border border-forest/15 p-1 bg-white/80">
                 {[
@@ -79,7 +96,7 @@ export default function EventFilters({
             )}
 
             {showSearch && (
-              <div className="relative min-w-[220px] sm:w-64">
+              <div className="relative flex-1 min-w-[180px] sm:flex-none sm:w-56">
                 <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -99,6 +116,45 @@ export default function EventFilters({
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
+              </div>
+            )}
+
+            {showViewToggle && onViewModeChange && (
+              <div
+                className="inline-flex items-center rounded-full border border-forest/15 p-1 bg-white/90 shrink-0"
+                role="group"
+                aria-label="Switch events view"
+              >
+                <button
+                  type="button"
+                  onClick={() => onViewModeChange('grid')}
+                  aria-pressed={viewMode === 'grid'}
+                  aria-label="Grid view"
+                  title="Grid view"
+                  className={cn(
+                    'w-8 h-8 rounded-full flex items-center justify-center transition-colors',
+                    viewMode === 'grid'
+                      ? 'bg-forest text-white shadow-xs'
+                      : 'text-charcoal/65 hover:text-forest-dark'
+                  )}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewModeChange('calendar')}
+                  aria-pressed={viewMode === 'calendar'}
+                  aria-label="Calendar view"
+                  title="Calendar view"
+                  className={cn(
+                    'w-8 h-8 rounded-full flex items-center justify-center transition-colors',
+                    viewMode === 'calendar'
+                      ? 'bg-forest text-white shadow-xs'
+                      : 'text-charcoal/65 hover:text-forest-dark'
+                  )}
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
           </div>

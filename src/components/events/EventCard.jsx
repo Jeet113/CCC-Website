@@ -5,13 +5,7 @@ import { cn } from '../../utils/helpers';
 import ImagePlaceholder from '../common/ImagePlaceholder';
 import Tilt3D from '../common/Tilt3D';
 import { CARD_HOVER_SPRING, EDITORIAL_EASE } from '../common/MotionPrimitives';
-
-const STATUS_STYLES = {
-  'Registration Open': 'bg-forest text-sand-bg',
-  'Limited Seats': 'bg-coral text-white font-semibold',
-  'Coming Soon': 'bg-sand text-forest-dark border border-forest/20',
-  Completed: 'bg-charcoal/80 text-sand-bg',
-};
+import { getEventStatusStyle } from './eventStatus';
 
 export default function EventCard({
   event,
@@ -20,6 +14,7 @@ export default function EventCard({
   index = 0,
 }) {
   const imageSrc = getEventImage(event.imageKey);
+  const statusStyle = getEventStatusStyle(event.status);
 
   if (featured) {
     return (
@@ -52,9 +47,7 @@ export default function EventCard({
               <span
                 className={cn(
                   'px-2.5 py-0.5 rounded-full text-[9.5px] uppercase tracking-[0.14em]',
-                  event.status === 'Registration Open'
-                    ? 'bg-forest-light/20 text-sand-bg border border-forest-light/30'
-                    : STATUS_STYLES[event.status] || 'bg-forest text-sand-bg'
+                  statusStyle.featuredBadge
                 )}
               >
                 {event.status}
@@ -126,7 +119,7 @@ export default function EventCard({
         <span
           className={cn(
             'absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[9px] uppercase tracking-[0.14em] backdrop-blur-sm',
-            STATUS_STYLES[event.status] || 'bg-forest text-sand-bg'
+            statusStyle.badge
           )}
         >
           {event.status}

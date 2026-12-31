@@ -10,7 +10,9 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { getEventImage } from '../../config/assets';
+import { cn } from '../../utils/helpers';
 import ImagePlaceholder from '../common/ImagePlaceholder';
+import { getEventStatusStyle } from './eventStatus';
 
 export default function EventDetails({ event, onClose }) {
   const [registered, setRegistered] = useState(false);
@@ -80,7 +82,12 @@ export default function EventDetails({ event, onClose }) {
                   <span className="px-3 py-1 rounded-full bg-coral text-white text-[10px] font-semibold uppercase tracking-[0.16em]">
                     {event.category}
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-sand-bg/20 backdrop-blur-sm text-sand-bg text-[10px] uppercase tracking-[0.14em]">
+                  <span
+                    className={cn(
+                      'px-3 py-1 rounded-full text-[10px] uppercase tracking-[0.14em]',
+                      getEventStatusStyle(event.status).featuredBadge
+                    )}
+                  >
                     {event.status}
                   </span>
                   <span className="text-[10px] uppercase tracking-[0.16em] text-sand/80">
