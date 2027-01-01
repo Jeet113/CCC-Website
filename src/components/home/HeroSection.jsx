@@ -1,15 +1,12 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import {
   motion,
-  AnimatePresence,
   useScroll,
   useTransform,
   useReducedMotion,
 } from 'framer-motion';
 import {
   ArrowRight,
-  Play,
-  SkipForward,
   ChevronDown,
 } from 'lucide-react';
 import { ASSETS } from '../../config/assets';
@@ -18,60 +15,14 @@ import Button from '../common/Button';
 import Tilt3D from '../common/Tilt3D';
 import { EDITORIAL_EASE } from '../common/MotionPrimitives';
 
-const REVEAL_SESSION_KEY = 'cuet_cc_intro_seen';
-
 /**
  * Full-bleed Hero Banner with DUEDC Midnight Indigo / Royal Purple scrim,
- * logo-reveal video intro, editorial headline + CTAs, and a continuous
- * horizontal rounded-card image slider strip directly underneath the banner.
+ * editorial headline + CTAs, and a continuous horizontal rounded-card
+ * image slider strip directly underneath the banner.
  */
 export default function HeroSection() {
   const prefersReduced = useReducedMotion();
   const containerRef = useRef(null);
-  const videoRef = useRef(null);
-
-  const [phase, setPhase] = useState(() => {
-    if (typeof window === 'undefined') return 'hero';
-    try {
-      if (sessionStorage.getItem(REVEAL_SESSION_KEY) === '1') return 'hero';
-    } catch {
-      // ignore storage errors
-    }
-    return 'intro';
-  });
-
-  const [videoFailed, setVideoFailed] = useState(false);
-
-  const finishIntro = () => {
-    try {
-      sessionStorage.setItem(REVEAL_SESSION_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
-    setPhase('hero');
-  };
-
-  const replayIntro = () => {
-    setVideoFailed(false);
-    setPhase('intro');
-    setTimeout(() => {
-      if (videoRef.current) {
-        videoRef.current.currentTime = 0;
-        videoRef.current.play().catch(() => {});
-      }
-    }, 60);
-  };
-
-  useEffect(() => {
-    if (phase !== 'intro') return;
-    if (prefersReduced) {
-      const t = setTimeout(finishIntro, 1100);
-      return () => clearTimeout(t);
-    }
-    const maxWait = videoFailed ? 2600 : 10500;
-    const timer = setTimeout(finishIntro, maxWait);
-    return () => clearTimeout(timer);
-  }, [phase, prefersReduced, videoFailed]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -129,7 +80,7 @@ export default function HeroSection() {
           <div className="max-w-2xl">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
-              animate={phase === 'hero' ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.08, ease: EDITORIAL_EASE }}
               className="inline-flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-coral-light mb-4"
             >
@@ -142,7 +93,7 @@ export default function HeroSection() {
                 <motion.span
                   className="block"
                   initial={{ y: '104%' }}
-                  animate={phase === 'hero' ? { y: 0 } : { y: '104%' }}
+                  animate={{ y: 0 }}
                   transition={{ duration: 0.65, delay: 0.14, ease: EDITORIAL_EASE }}
                 >
                   Where campus ambition
@@ -152,7 +103,7 @@ export default function HeroSection() {
                 <motion.span
                   className="block italic text-coral-light"
                   initial={{ y: '104%' }}
-                  animate={phase === 'hero' ? { y: 0 } : { y: '104%' }}
+                  animate={{ y: 0 }}
                   transition={{ duration: 0.65, delay: 0.26, ease: EDITORIAL_EASE }}
                 >
                   becomes real careers.
@@ -162,7 +113,7 @@ export default function HeroSection() {
 
             <motion.p
               initial={{ opacity: 0, y: 12 }}
-              animate={phase === 'hero' ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.36, ease: EDITORIAL_EASE }}
               className="mt-4 max-w-xl text-sm sm:text-[15px] leading-[1.7] text-forest-light/95 font-light"
             >
@@ -173,7 +124,7 @@ export default function HeroSection() {
 
             <motion.div
               initial={{ opacity: 0, y: 12 }}
-              animate={phase === 'hero' ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.46, ease: EDITORIAL_EASE }}
               className="mt-7 flex flex-wrap items-center gap-3"
             >
@@ -186,16 +137,8 @@ export default function HeroSection() {
             </motion.div>
           </div>
 
-          {/* Right compact controls */}
+          {/* Right compact scroll control */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={replayIntro}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-forest-deep/45 px-3.5 py-1.5 text-[10px] uppercase tracking-[0.15em] text-white hover:bg-coral hover:text-white hover:border-coral transition-colors"
-            >
-              <Play className="w-2.5 h-2.5 fill-current" />
-              <span>Replay Reveal</span>
-            </button>
             <button
               type="button"
               onClick={scrollToNext}
@@ -272,68 +215,6 @@ export default function HeroSection() {
           </div>
         </div>
       </div>
-
-      {/* Cinematic Opening Reveal Overlay */}
-      <AnimatePresence>
-        {phase === 'intro' && (
-          <motion.div
-            key="cinematic-intro"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.7, ease: EDITORIAL_EASE }}
-            className="fixed inset-0 z-[90] bg-forest-deep flex items-center justify-center overflow-hidden"
-          >
-            {!videoFailed && !prefersReduced && ASSETS.heroVideo ? (
-              <video
-                ref={videoRef}
-                src={ASSETS.heroVideo}
-                autoPlay
-                muted
-                playsInline
-                onEnded={finishIntro}
-                onError={() => setVideoFailed(true)}
-                className="w-full h-full object-contain bg-[#060B12]"
-              />
-            ) : (
-              <div className="relative flex flex-col items-center justify-center px-6 text-center">
-                <motion.div
-                  initial={{ scale: 0.86, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.9, ease: EDITORIAL_EASE }}
-                  className="relative w-32 h-32 rounded-3xl bg-white p-2 shadow-2xl overflow-hidden"
-                >
-                  <img
-                    src={ASSETS.clubLogo}
-                    alt="CUET Career Club Logo"
-                    className="w-full h-full object-contain"
-                  />
-                  <motion.div
-                    initial={{ x: '-120%' }}
-                    animate={{ x: '220%' }}
-                    transition={{ duration: 1.1, delay: 0.3, ease: 'easeInOut' }}
-                    className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/70 to-transparent skew-x-[-20deg] pointer-events-none"
-                  />
-                </motion.div>
-                <p className="mt-5 font-serif text-2xl text-white">
-                  CUET Career Club
-                </p>
-                <p className="mt-1.5 text-[10px] uppercase tracking-[0.26em] text-forest-light">
-                  Let Your Dream Fly
-                </p>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={finishIntro}
-              className="absolute bottom-6 right-6 inline-flex items-center gap-2 rounded-full bg-forest-dark/80 border border-white/30 px-4 py-2 text-[10.5px] uppercase tracking-[0.14em] text-white hover:bg-coral hover:text-white hover:border-coral transition-colors"
-            >
-              <span>Skip Intro</span>
-              <SkipForward className="w-3.5 h-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

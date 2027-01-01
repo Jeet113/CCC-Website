@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowDownUp, ArrowUpRight, Images } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowDownUp,
+  ArrowUpRight,
+  FolderOpen,
+  Images,
+  PlayCircle,
+  Trophy,
+} from 'lucide-react';
 import { getEventImage } from '../../config/assets';
 import { cn } from '../../utils/helpers';
 import ImagePlaceholder from '../common/ImagePlaceholder';
@@ -30,23 +37,31 @@ function parseDate(iso) {
   };
 }
 
-function getDemoPhotoCount(ev) {
-  if (typeof ev.galleryCount === 'number') return ev.galleryCount;
-  // Consistent deterministic demo placeholder count per event until Phase 2 albums arrive
-  const hash = ev.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return 8 + (hash % 11);
+function getInlineChips(ev) {
+  const chips = [
+    { label: 'Video Recap', icon: PlayCircle },
+    { label: 'Resource Kit', icon: FolderOpen },
+  ];
+  if (ev.resources?.includes('Winners')) {
+    chips.push({ label: 'Winners', icon: Trophy });
+  } else {
+    chips.push({ label: 'Gallery', icon: Images });
+  }
+  return chips;
 }
 
 /**
- * Mini-Bento Nodes on an Alternating Left/Right Vertical Zigzag Spine.
- * Each node is a compact 2-part bento card:
- * - Top: subtle muted photo strip with a single overlaid stat badge.
- * - Bottom: title, concise outcome sentence, and `Gallery (N) · Recap ↗` actions.
+ * Year-Grouped Editorial Rail (Sticky Left Year Index).
+ * Left column holds a massive sticky year display that flips smoothly via
+ * IntersectionObserver as you scroll through year groups on the right rail.
+ * Designed to scale effortlessly from 5 to 30+ past events.
  */
 export default function PastArchiveSection({ events, onSelect }) {
   const [sortOrder, setSortOrder] = useState('newest');
+  const [activeYear, setActiveYear] = useState(null);
+  const yearSectionRefs = useRef({});
 
-  const groupedByYear = useMemo(() => {
+  const groups = useMemo(() => {
     if (!events?.length) return [];
     const sorted = events.slice().sort((a, b) =>
       sortOrder === 'newest'
@@ -54,46 +69,90 @@ export default function PastArchiveSection({ events, onSelect }) {
         : a.date.localeCompare(b.date)
     );
 
-    const groups = new Map();
-    let globalIdx = 0;
+    const map = new Map();
     sorted.forEach((ev) => {
       const { year } = parseDate(ev.date);
-      if (!groups.has(year)) groups.set(year, []);
-      groups.get(year).push({ event: ev, globalIdx });
-      globalIdx += 1;
+      if (!map.has(year)) map.set(year, []);
+      map.get(year).push(ev);
     });
 
-    return Array.from(groups.entries()).map(([year, items]) => ({
-      year,
-      items,
-    }));
+    return Array.from(map.entries()).map(([year, items]) => {
+      const categories = Array.from(new Set(items.map((i) => i.category)));
+      return { year, items, categories };
+    });
   }, [events, sortOrder]);
 
-  if (!events?.length) return null;
+  // Keep activeYear initialized & synced whenever filters or sort order change
+  useEffect(() => {
+    if (!groups.length) return;
+    if (!activeYear || !groups.some((g) => g.year === activeYear)) {
+      setActiveYear(groups[0].year);
+    }
+  }, [groups, activeYear]);
 
+  // Observe year groups on scroll to smoothly flip the sticky year indicator
+  useEffect(() => {
+    if (!groups.length) return;
+    const elements = groups
+      .map((g) => yearSectionRefs.current[g.year])
+      .filter(Boolean);
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) {
+          const year = visible[0].target.getAttribute('data-year');
+          if (year) setActiveYear(year);
+        }
+      },
+      {
+        rootMargin: '-22% 0px -55% 0px',
+        threshold: 0,
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [groups]);
+
+  const scrollToYear = (year) => {
+    const el = yearSectionRefs.current[year];
+    if (!el) return;
+    setActiveYear(year);
+    const y = el.getBoundingClientRect().top + window.scrollY - 120;
+    window.scrollTo({ top: y, behavior: 'smooth' });
+  };
+
+  if (!groups.length) return null;
+
+  const activeGroup =
+    groups.find((g) => g.year === activeYear) || groups[0];
   const totalCount = events.length;
 
   return (
-    <section aria-label="Past Highlights and Archive Zigzag Timeline">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 pb-5 border-b border-line">
+    <section aria-label="Past Highlights and Archive Year-Grouped Rail">
+      {/* Top Section Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 sm:mb-12 pb-5 border-b border-line">
         <div>
           <div className="flex items-center gap-2.5 text-[10px] font-mono uppercase tracking-[0.22em] text-forest mb-2">
             <span className="w-6 h-px bg-coral" />
-            <span>Archive · Zigzag Timeline</span>
+            <span>Archive · Editorial Rail</span>
           </div>
           <h2 className="font-serif font-normal text-2xl sm:text-3xl text-forest-dark leading-tight">
             Past Highlights &amp; Archive
           </h2>
           <p className="mt-1.5 text-xs text-muted">
-            Phase 1 demo archive records — stats and gallery counts are placeholders.
+            Phase 1 demo archive records — stats and resource chips open event previews.
           </p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <span className="font-mono text-[10.5px] uppercase tracking-[0.15em] text-muted tabular-nums">
             {String(totalCount).padStart(2, '0')}{' '}
-            {totalCount === 1 ? 'Milestone' : 'Milestones'}
+            {totalCount === 1 ? 'Event' : 'Events'}
           </span>
 
           {totalCount > 1 && (
@@ -112,175 +171,215 @@ export default function PastArchiveSection({ events, onSelect }) {
         </div>
       </div>
 
-      {/* Zigzag Vertical Spine */}
-      <div className="relative max-w-5xl mx-auto">
-        {/* Continuous Spine: left-aligned on mobile, centered on md+ */}
-        <div
-          aria-hidden="true"
-          className="absolute left-[14px] md:left-1/2 md:-translate-x-1/2 top-3 bottom-4 w-px bg-gradient-to-b from-coral/75 via-forest/25 to-line"
-        />
+      {/* 2-Column Editorial Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left Column: Sticky Massive Year Index (Desktop) */}
+        <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-28">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.24em] text-coral-dark mb-3">
+            — Active Year
+          </p>
 
-        <div className="space-y-10 sm:space-y-12">
-          {groupedByYear.map((group) => (
-            <div key={group.year} className="space-y-6 sm:space-y-8">
-              {/* Centered Year Milestone Pill */}
-              <div className="relative flex md:justify-center pl-0">
-                <span className="relative z-10 inline-flex items-center justify-center h-8 px-4 rounded-full bg-[#140E21] text-white font-mono text-[11px] font-semibold tracking-[0.2em] border border-orange-400/45 shadow-[0_6px_18px_rgba(20,14,33,0.18)] ring-4 ring-sand-bg tabular-nums">
-                  {group.year}
-                </span>
-              </div>
+          {/* Animated Odometer-Style Year Number */}
+          <div className="h-[112px] overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={activeGroup.year}
+                initial={{ opacity: 0, y: 26 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -26 }}
+                transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+                className="font-serif font-light text-[6.75rem] leading-[0.95] tracking-[-0.045em] text-forest-dark tabular-nums"
+              >
+                {activeGroup.year}
+              </motion.p>
+            </AnimatePresence>
+          </div>
 
-              {/* Alternating Mini-Bento Nodes */}
-              <div className="space-y-6 md:space-y-5">
-                {group.items.map(({ event: ev, globalIdx }) => {
-                  const date = parseDate(ev.date);
-                  const isLeft = globalIdx % 2 === 0;
-                  const galleryCount = getDemoPhotoCount(ev);
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span className="font-semibold text-forest tabular-nums">
+              {String(activeGroup.items.length).padStart(2, '0')}{' '}
+              {activeGroup.items.length === 1 ? 'Edition' : 'Editions'}
+            </span>
+            <span className="text-muted/50">·</span>
+            <span>{activeGroup.categories.join(' · ')}</span>
+          </div>
 
-                  return (
-                    <motion.div
-                      key={ev.id}
-                      initial={{ opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 'some' }}
-                      transition={{
-                        duration: 0.42,
-                        ease: EDITORIAL_EASE,
-                      }}
-                      className="relative grid grid-cols-1 md:grid-cols-2 items-center pl-10 md:pl-0"
-                    >
-                      {/* Center Spine Node Dot */}
+          {/* Clickable Year Quick-Jump Index */}
+          {groups.length > 1 && (
+            <nav
+              aria-label="Jump to archive year"
+              className="mt-8 pt-6 border-t border-line space-y-1 max-w-[240px]"
+            >
+              {groups.map((g) => {
+                const isActive = g.year === activeGroup.year;
+                return (
+                  <button
+                    key={g.year}
+                    type="button"
+                    onClick={() => scrollToYear(g.year)}
+                    className={cn(
+                      'w-full flex items-center justify-between py-2 text-left transition-colors group border-b border-line/50 last:border-b-0',
+                      isActive
+                        ? 'text-forest-dark'
+                        : 'text-muted hover:text-forest-dark'
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
                       <span
-                        aria-hidden="true"
-                        className="absolute left-[8px] md:left-1/2 md:-translate-x-1/2 top-1/2 -translate-y-1/2 z-20 w-[13px] h-[13px] rounded-full bg-white border-[2.5px] border-coral shadow-[0_0_0_4px_rgba(255,96,2,0.14)]"
-                      />
-
-                      {/* Desktop Horizontal Connector Tick */}
-                      <span
-                        aria-hidden="true"
                         className={cn(
-                          'hidden md:block absolute top-1/2 -translate-y-1/2 h-px w-8 z-10',
-                          isLeft
-                            ? 'right-1/2 bg-gradient-to-l from-coral/70 to-forest/20'
-                            : 'left-1/2 bg-gradient-to-r from-coral/70 to-forest/20'
+                          'h-1.5 rounded-full transition-all duration-300',
+                          isActive ? 'w-5 bg-coral' : 'w-1.5 bg-line group-hover:bg-forest/40'
                         )}
                       />
-
-                      {/* Opposite-Side Date Counterbalance (Desktop) */}
-                      <div
+                      <span
                         className={cn(
-                          'hidden md:flex flex-col justify-center',
-                          isLeft
-                            ? 'order-2 pl-12 items-start text-left'
-                            : 'order-1 pr-12 items-end text-right'
+                          'font-mono text-sm tabular-nums',
+                          isActive ? 'font-semibold' : 'font-normal'
                         )}
                       >
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-coral-dark tabular-nums">
-                          {date.monthShort} {date.day}, {date.year}
-                        </span>
-                        <span className="mt-1 text-xs text-muted">
-                          {ev.category} · Completed
-                        </span>
-                      </div>
+                        {g.year}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[10.5px] text-muted tabular-nums">
+                      ({g.items.length})
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </aside>
 
-                      {/* Mini-Bento Card Slot */}
-                      <div
-                        className={cn(
-                          isLeft ? 'md:order-1 md:pr-8' : 'md:order-2 md:pl-8'
-                        )}
+        {/* Right Column: Single Vertical Timeline Rail */}
+        <div className="lg:col-span-8 relative pl-7 sm:pl-9">
+          {/* Continuous Vertical Rail */}
+          <div
+            aria-hidden="true"
+            className="absolute left-[6px] top-3 bottom-4 w-px bg-gradient-to-b from-coral/75 via-forest/20 to-line"
+          />
+
+          <div className="space-y-12">
+            {groups.map((group) => (
+              <div
+                key={group.year}
+                data-year={group.year}
+                ref={(el) => {
+                  yearSectionRefs.current[group.year] = el;
+                }}
+                className="scroll-mt-28"
+              >
+                {/* Inline Year Heading (Primary on Mobile/Tablet, Subtle Anchor on Desktop) */}
+                <div className="relative flex items-center justify-between gap-3 mb-6 pb-2 border-b border-line/80">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-serif text-3xl lg:text-2xl font-light text-forest-dark tabular-nums">
+                      {group.year}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted tabular-nums">
+                      {group.items.length}{' '}
+                      {group.items.length === 1 ? 'Event' : 'Events'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-coral-dark/80">
+                    {group.categories.join(' · ')}
+                  </span>
+                </div>
+
+                {/* Event Rows on the Rail */}
+                <div className="divide-y divide-line/80">
+                  {group.items.map((ev, idx) => {
+                    const date = parseDate(ev.date);
+                    const chips = getInlineChips(ev);
+
+                    return (
+                      <motion.article
+                        key={ev.id}
+                        initial={{ opacity: 0, y: 12 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 'some' }}
+                        transition={{
+                          duration: 0.38,
+                          delay: Math.min(idx * 0.05, 0.2),
+                          ease: EDITORIAL_EASE,
+                        }}
+                        onClick={() => onSelect?.(ev)}
+                        className="group relative py-6 first:pt-2 last:pb-2 cursor-pointer flex flex-col sm:flex-row sm:items-start justify-between gap-5"
                       >
-                        <article
-                          onClick={() => onSelect?.(ev)}
-                          className="group cursor-pointer rounded-2xl bg-white border border-forest/12 hover:border-coral/50 overflow-hidden shadow-[0_10px_28px_rgba(20,14,33,0.06)] hover:shadow-[0_18px_40px_rgba(20,14,33,0.12)] transition-[box-shadow,border-color] duration-300"
-                        >
-                          {/* Top Half: Subtle Muted Photo Strip + Single Stat Badge */}
-                          <div className="relative h-28 sm:h-32 overflow-hidden">
-                            <ImagePlaceholder
-                              src={getEventImage(ev.imageKey)}
-                              alt={ev.title}
-                              label={ev.category}
-                              className="w-full h-full"
-                              imgClassName="grayscale-[28%] group-hover:grayscale-0 transition-[filter,transform] duration-500 ease-out group-hover:scale-105"
-                            />
-                            <div
-                              aria-hidden="true"
-                              className="absolute inset-0 bg-gradient-to-t from-[#140E21]/72 via-[#140E21]/14 to-transparent"
-                            />
+                        {/* Crisp Orange Dot anchored on Rail */}
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[28px] sm:-left-[36px] top-[30px] group-first:top-[14px] w-[13px] h-[13px] rounded-full bg-coral ring-4 ring-sand-bg transition-transform duration-200 group-hover:scale-125"
+                        />
 
-                            {/* Single Overlaid Stat Badge */}
-                            {ev.impactStat && (
-                              <span className="absolute bottom-2.5 right-3 px-2.5 py-1 rounded-full bg-[#140E21]/85 backdrop-blur-sm border border-orange-400/40 font-mono text-[9.5px] font-semibold text-[#FFB96D] tracking-[0.04em]">
-                                {ev.impactStat.replace(' (Demo)', '')}
-                              </span>
-                            )}
-
-                            {/* Mobile Date Label */}
-                            <span className="md:hidden absolute bottom-2.5 left-3 font-mono text-[9px] uppercase tracking-[0.14em] text-white/85 tabular-nums">
+                        {/* Main Editorial Content */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-coral-dark tabular-nums">
                               {date.monthShort} {date.year}
                             </span>
-                          </div>
-
-                          {/* Bottom Half: Title, Concise Outcome, Action Links */}
-                          <div className="p-4 sm:p-5 border-t border-line/75">
-                            <h3 className="font-serif font-normal text-lg sm:text-[1.15rem] leading-[1.24] text-forest-dark group-hover:text-forest transition-colors">
-                              {ev.title}
-                            </h3>
-
-                            <p className="mt-1.5 text-xs leading-[1.6] text-charcoal/72 line-clamp-2">
-                              {ev.summary}
-                            </p>
-
-                            {/* Bottom-Row Action Links: Gallery (N) · Recap ↗ */}
-                            <div className="mt-3.5 pt-3 border-t border-line/70 flex items-center justify-between gap-2 text-[11px]">
-                              <div className="inline-flex items-center gap-2 font-medium text-forest-dark">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelect?.(ev);
-                                  }}
-                                  className="inline-flex items-center gap-1 hover:text-coral-dark transition-colors"
-                                >
-                                  <Images className="w-3 h-3 text-coral" />
-                                  <span className="tabular-nums">
-                                    Gallery ({galleryCount})
-                                  </span>
-                                </button>
-                                <span className="text-muted/60">·</span>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onSelect?.(ev);
-                                  }}
-                                  className="inline-flex items-center gap-0.5 font-semibold text-forest hover:text-coral-dark transition-colors"
-                                >
-                                  <span>Recap</span>
-                                  <ArrowUpRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                </button>
-                              </div>
-
-                              <span className="hidden sm:inline font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-                                {ev.category}
+                            <span className="px-2.5 py-0.5 rounded-full bg-sand-light border border-forest/12 font-mono text-[9px] uppercase tracking-[0.14em] text-forest">
+                              {ev.category}
+                            </span>
+                            {ev.impactStat && (
+                              <span className="font-mono text-[10px] text-muted">
+                                · {ev.impactStat.replace(' (Demo)', '')}
                               </span>
-                            </div>
+                            )}
                           </div>
-                        </article>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
 
-        {/* Bottom Spine Terminal Node */}
-        <div
-          aria-hidden="true"
-          className="relative flex md:justify-center mt-8 pl-2 md:pl-0"
-        >
-          <span className="w-2.5 h-2.5 rounded-full bg-coral/50 ring-4 ring-sand-bg" />
+                          <h3 className="font-serif font-normal text-xl sm:text-[1.35rem] leading-[1.24] text-forest-dark group-hover:text-forest transition-colors flex items-start gap-1.5">
+                            <span>{ev.title}</span>
+                            <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-coral transition-[color,transform] shrink-0 mt-1 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </h3>
+
+                          <p className="mt-2 text-[13px] leading-[1.68] text-charcoal/75 max-w-[60ch]">
+                            {ev.summary}
+                          </p>
+
+                          {/* Inline Clickable Resource Chips */}
+                          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                            {chips.map(({ label, icon: Icon }) => (
+                              <button
+                                key={label}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelect?.(ev);
+                                }}
+                                className="group/chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-forest/14 bg-white hover:bg-forest hover:text-white hover:border-forest text-[10.5px] font-medium text-forest-dark transition-colors"
+                              >
+                                <Icon className="w-3 h-3 text-coral group-hover/chip:text-white transition-colors" />
+                                <span>{label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Subtle Editorial Thumbnail Peek */}
+                        <div className="shrink-0 w-full sm:w-32 md:w-36 h-36 sm:h-24 rounded-2xl overflow-hidden border border-forest/10 sm:mt-1">
+                          <ImagePlaceholder
+                            src={getEventImage(ev.imageKey)}
+                            alt={ev.title}
+                            label={ev.category}
+                            className="w-full h-full"
+                            imgClassName="grayscale-[22%] group-hover:grayscale-0 transition-[filter,transform] duration-500 ease-out group-hover:scale-105"
+                          />
+                        </div>
+                      </motion.article>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Rail End Cap */}
+          <div
+            aria-hidden="true"
+            className="relative flex items-center gap-2.5 mt-8 pt-2 text-[9.5px] font-mono uppercase tracking-[0.2em] text-muted/75"
+          >
+            <span className="absolute -left-[25px] sm:-left-[33px] w-2 h-2 rounded-full bg-line" />
+            <span>Archive ready to scale across future sessions</span>
+          </div>
         </div>
       </div>
     </section>
