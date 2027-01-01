@@ -20,7 +20,7 @@ import careerFairImage from '../assets/images/event-career-fair.jpg';
 
 export const ASSETS = {
   clubLogo,
-  heroVideo: '/assets/videos/logo-reveal.mp4',
+  heroVideo: `${import.meta.env.BASE_URL}assets/videos/logo-reveal.mp4`,
   heroPoster,
   aboutImage,
   eventImages: {

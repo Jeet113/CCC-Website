@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
@@ -44,7 +44,7 @@ function AnimatedRoutes() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <BrowserRouter>
+      <HashRouter>
         <ScrollToTop />
         <ScrollProgress />
         <div className="min-h-screen flex flex-col bg-sand-bg text-charcoal">
@@ -52,7 +52,7 @@ export default function App() {
           <AnimatedRoutes />
           <Footer />
         </div>
-      </BrowserRouter>
+      </HashRouter>
     </MotionConfig>
   );
 }
